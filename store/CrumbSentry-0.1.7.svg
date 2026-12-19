@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 100 100">
+  <title>CrumbSentry</title>
+  <path fill="#2d4965" d="M48 4Q50 3 52 4Q71 12 89 15Q93 15.6 93 20V42C93 68 77 85 52 96Q50 97 48 96C23 85 7 68 7 42V20Q7 15.6 11 15Q29 12 48 4Z"/>
+  <path fill="#ffc182" d="M49 14Q33 20 17 23.5V42C17 63 30 77 50 86C70 77 83 63 83 42A12 12 0 0 1 67 33A11 11 0 0 1 54 21A8 8 0 0 1 49 14Z"/>
+  <g fill="#2d4965">
+    <circle cx="35" cy="35" r="6.6"/>
+    <circle cx="61" cy="50" r="7"/>
+    <circle cx="38" cy="61" r="5.5"/>
+  </g>
+  <g fill="#ffc182">
+    <circle cx="67" cy="22" r="4.2"/>
+    <circle cx="81" cy="30" r="2.9"/>
+  </g>
+</svg>

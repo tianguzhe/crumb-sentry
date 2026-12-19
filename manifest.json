@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "CrumbSentry",
+  "version": "0.1.9",
+  "description": "View, edit, import and clear cookies for the current site.",
+  "permissions": [
+    "cookies",
+    "browsingData",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "incognito": "split",
+  "action": {
+    "default_title": "CrumbSentry",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/toolbar-16.png",
+      "20": "icons/toolbar-20.png",
+      "24": "icons/toolbar-24.png",
+      "32": "icons/toolbar-32.png",
+      "40": "icons/toolbar-40.png",
+      "48": "icons/toolbar-48.png",
+      "64": "icons/toolbar-64.png",
+      "128": "icons/toolbar-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/crest-16.png",
+    "20": "icons/crest-20.png",
+    "24": "icons/crest-24.png",
+    "32": "icons/crest-32.png",
+    "40": "icons/crest-40.png",
+    "48": "icons/crest-48.png",
+    "64": "icons/crest-64.png",
+    "128": "icons/crest-128.png"
+  }
+}

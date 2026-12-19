@@ -1,0 +1,16 @@
+.DS_Store
+.idea/
+.vscode/
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+*.crx
+*.zip
+*.log
+/dist/
+/store/archive/
+/store/concepts/
+*-cookie-attributes.json
+cookies.json
