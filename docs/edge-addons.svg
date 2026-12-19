@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="214" height="38" viewBox="0 0 214 38" role="img" aria-labelledby="title">
+  <title id="title">Install on Microsoft Edge</title>
+  <rect width="214" height="38" rx="7" fill="#2d4965"/>
+  <g fill="none" stroke="#ffc182" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+    <path d="M21 10v12m-5-5 5 5 5-5M12 23v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/>
+  </g>
+  <text x="40" y="24" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="bold" fill="#fff">Install on Microsoft Edge</text>
+</svg>

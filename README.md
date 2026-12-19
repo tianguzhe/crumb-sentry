@@ -1,12 +1,20 @@
 # <img src="icons/crest-64.png" width="36" height="36" alt=""> CrumbSentry
 
+[![Install on Microsoft Edge](docs/edge-addons.svg)](https://microsoftedge.microsoft.com/addons/detail/crumbsentry/fdcfnhdbaljboghladnkagimfaoegllg)
+
 A local cookie editor for Microsoft Edge and Google Chrome. Open the popup to inspect, edit or clear cookies for the current site. No account, analytics or backend.
 
 [Privacy policy](PRIVACY.md) · [Permissions](store/permissions.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
 ## Install
 
-1. [Download the source](https://github.com/tianguzhe/crumb-sentry/archive/refs/heads/main.zip) and extract it, or clone this repository.
+### Microsoft Edge
+
+[Get CrumbSentry from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/crumbsentry/fdcfnhdbaljboghladnkagimfaoegllg). Select **Get**, then **Add extension**.
+
+### Manual install for Chrome or Edge
+
+1. Download the extension ZIP from the [latest release](https://github.com/tianguzhe/crumb-sentry/releases/latest) and extract it, or clone this repository.
 2. Open `edge://extensions/` or `chrome://extensions/` and enable **Developer mode**.
 3. Choose **Load unpacked** and select the folder containing `manifest.json`.
 4. Open an HTTP or HTTPS site, then select CrumbSentry in the extensions menu.
