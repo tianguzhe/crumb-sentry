@@ -1,0 +1,23 @@
+services:
+  backup:
+    image: ghcr.io/tianguzhe/crumb-sentry:${IMAGE_TAG:?Set IMAGE_TAG to a published commit SHA}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      BACKUP_ADMIN_TOKEN_FILE: /run/secrets/admin_key
+    secrets:
+      - admin_key
+    volumes:
+      - backup_data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 192m
+
+secrets:
+  admin_key:
+    file: ./admin.key
+
+volumes:
+  backup_data:

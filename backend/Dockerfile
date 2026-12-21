@@ -4,6 +4,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY *.go ./
 COPY admin ./admin
+RUN go test ./... && go vet ./...
 RUN CGO_ENABLED=1 go build -trimpath -o /out/crumb-sentry-backup .
 
 FROM debian:bookworm-slim
