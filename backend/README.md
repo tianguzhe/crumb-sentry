@@ -2,7 +2,20 @@
 
 The Go module in this directory stores one encrypted backup envelope per account and site ID in SQLite. An authenticated upload replaces the existing envelope for that ID in a single SQLite statement.
 
-## Run with Docker Compose
+## Run the GHCR image behind a shared gateway
+
+`compose.ghcr.yaml` uses the external `gateway-network` and serves `crumb-sentry-api:8080` without publishing a host port. It reads `./admin.key` and stores SQLite in `./data/backups.sqlite3` next to the Compose file. Prepare the directory before starting the container. The image runs as UID and GID 65532.
+
+For a fresh installation with a private admin key readable by that UID and the gateway network already present, run:
+
+```sh
+install -d -m 0700 -o 65532 -g 65532 ./data
+docker compose -f compose.ghcr.yaml up -d
+```
+
+For an existing named volume, stop the backend before copying the entire volume into an empty `./data` directory. Preserve ownership, verify the copy and keep the original volume until the new database has been checked. Starting with an empty directory creates a new database.
+
+## Build locally with Docker Compose
 
 Run from `backend/`. Keep the SQLite volume and configuration private and outside the packaged browser extension.
 

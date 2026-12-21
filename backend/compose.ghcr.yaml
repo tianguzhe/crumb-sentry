@@ -11,7 +11,7 @@ services:
     secrets:
       - admin_key
     volumes:
-      - backup_data:/data
+      - ./data:/data
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
@@ -30,5 +30,3 @@ networks:
 secrets:
   admin_key:
     file: ./admin.key
-volumes:
-  backup_data:
