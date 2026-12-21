@@ -508,41 +508,45 @@ function openBackupSettings(restore = false) {
   backupDialog.showModal();
 }
 
-async function runBackup(restore) {
+async function transferCookies(target, config, restore) {
+  const confirmTab = async () => {
+    const [tab] = await apiFor("tabs", "query").query({ active: true, currentWindow: true });
+    if (!tab || tab.id !== target.id || tab.url !== target.url || tab.pendingUrl || tab.incognito) {
+      throw new Error("Page changed. Reopen the extension on the target site.");
+    }
+  };
+  showBackupStatus(restore ? "Downloading backup…" : "Reading site cookies…");
+  await confirmTab();
+  const cookies = apiFor("cookies", "getAll");
+  const scope = await backupScope(cookies, apiFor("permissions", "contains"), target);
+  if (restore) {
+    await confirmTab();
+    const snapshot = await downloadSnapshot(config, scope.url.hostname);
+    const { written, skipped, failed } = await mergeBackupCookies(cookies, scope, snapshot, confirmTab);
+    await loadCookies();
+    showBackupStatus(`Restored ${written} · Skipped ${skipped} · Failed ${failed}`, failed > 0);
+  } else {
+    const snapshot = await collectBackupCookies(cookies, scope);
+    showBackupStatus("Encrypting and uploading backup…");
+    await uploadSnapshot(config, scope.url.hostname, snapshot, confirmTab);
+    showBackupStatus(`Backed up ${snapshot.length} ${snapshot.length === 1 ? "cookie" : "cookies"}.`);
+  }
+}
+
+async function runBackupAction(action) {
   if (backupBusy || inPrivateWindow || state.page?.incognito) return;
   const target = { id: state.page?.id, url: state.page?.url };
   // Keep cookie edits, clearing and refresh out of a running snapshot or merge.
-  const controls = document.querySelectorAll("header, main, footer");
+  const controls = action === "settings" ? [] : document.querySelectorAll("header, main, footer");
   controls.forEach(node => node.inert = true);
   backupBusy = true;
   updateBackupControls();
   try {
     backupConfig = await readBackupConfig();
-    if (!backupConfig) {
-      openBackupSettings(restore);
-      return;
-    }
-    const confirmTab = async () => {
-      const [tab] = await apiFor("tabs", "query").query({ active: true, currentWindow: true });
-      if (!tab || tab.id !== target.id || tab.url !== target.url || tab.pendingUrl || tab.incognito) {
-        throw new Error("Page changed. Reopen the extension on the target site.");
-      }
-    };
-    showBackupStatus(restore ? "Downloading backup…" : "Reading site cookies…");
-    await confirmTab();
-    const cookies = apiFor("cookies", "getAll");
-    const scope = await backupScope(cookies, apiFor("permissions", "contains"), target);
-    if (restore) {
-      await confirmTab();
-      const snapshot = await downloadSnapshot(backupConfig, scope.url.hostname);
-      const { written, skipped, failed } = await mergeBackupCookies(cookies, scope, snapshot, confirmTab);
-      await loadCookies();
-      showBackupStatus(`Restored ${written} · Skipped ${skipped} · Failed ${failed}`, failed > 0);
+    if (action === "settings" || !backupConfig) {
+      openBackupSettings(action === "restore");
     } else {
-      const snapshot = await collectBackupCookies(cookies, scope);
-      showBackupStatus("Encrypting and uploading backup…");
-      await uploadSnapshot(backupConfig, scope.url.hostname, snapshot, confirmTab);
-      showBackupStatus(`Backed up ${snapshot.length} ${snapshot.length === 1 ? "cookie" : "cookies"}.`);
+      await transferCookies(target, backupConfig, action === "restore");
     }
   } catch (error) {
     showBackupStatus(error.message, true);
@@ -592,21 +596,9 @@ backupDialog.addEventListener("cancel", event => {
   if ($("#backup-cancel").disabled) event.preventDefault();
 });
 $("#backup-cancel").addEventListener("click", () => backupDialog.close());
-$("#backup-settings").addEventListener("click", async () => {
-  backupBusy = true;
-  updateBackupControls();
-  try {
-    backupConfig = await readBackupConfig();
-    openBackupSettings();
-  } catch (error) {
-    showBackupStatus(error.message, true);
-  } finally {
-    backupBusy = false;
-    updateBackupControls();
-  }
-});
-$("#backup").addEventListener("click", () => runBackup(false));
-$("#restore").addEventListener("click", () => runBackup(true));
+$("#backup-settings").addEventListener("click", () => runBackupAction("settings"));
+$("#backup").addEventListener("click", () => runBackupAction("backup"));
+$("#restore").addEventListener("click", () => runBackupAction("restore"));
 
 function resetFilters() {
   state.kind = "all";

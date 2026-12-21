@@ -115,3 +115,35 @@ func (r *onRead) Read(p []byte) (int, error) {
 	}
 	return r.Reader.Read(p)
 }
+
+// A user removed from the seed may still own snapshots. Keep the name
+// reserved and revoked so creating a new account cannot inherit the data.
+func TestImportReservesPreviousOwners(t *testing.T) {
+	db, err := openDatabase(t.Context(), filepath.Join(t.TempDir(), "accounts.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	old := backupHandler(db, credentials(t, "users:alice=old"))
+	site := testSitePath(1)
+	request(t, old, http.MethodPut, site, bytes.NewReader(testEnvelope(1, 40)), http.StatusNoContent, "old")
+
+	admin := strings.Repeat("A", 43)
+	handler, err := service(db, admin, "users:bob=current")
+	if err != nil {
+		t.Fatal(err)
+	}
+	request(t, handler, http.MethodGet, site, nil, http.StatusUnauthorized, "old")
+	request(t, handler, http.MethodGet, site, nil, http.StatusNotFound, "current")
+
+	var users []accountView
+	response := request(t, handler, http.MethodGet, "/admin/api/users", nil, http.StatusOK, admin)
+	if err := json.Unmarshal(response.Body.Bytes(), &users); err != nil {
+		t.Fatal(err)
+	}
+	if len(users) != 2 || users[0].Name != "alice" || users[0].Active || users[0].Sites != 1 ||
+		users[1].Name != "bob" || !users[1].Active || users[1].Sites != 0 {
+		t.Fatalf("unexpected imported accounts: %+v", users)
+	}
+}

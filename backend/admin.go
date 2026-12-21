@@ -17,21 +17,6 @@ import (
 //go:embed admin/*
 var assets embed.FS
 
-type directory struct{ db *sql.DB }
-
-func (d directory) authenticate(headers []string) principal {
-	token := bearer(headers)
-	if token == "" {
-		return principal{}
-	}
-	digest := sha256.Sum256([]byte(token))
-	var name string
-	if d.db.QueryRow("SELECT name FROM accounts WHERE digest=?", digest[:]).Scan(&name) != nil {
-		return principal{}
-	}
-	return principal{name: name, digest: digest[:]}
-}
-
 var adminFormat = regexp.MustCompile(`^[A-Za-z0-9_-]{32,128}$`)
 
 func service(db *sql.DB, admin, seed string) (http.Handler, error) {
@@ -73,45 +58,7 @@ func service(db *sql.DB, admin, seed string) (http.Handler, error) {
 	return mux, nil
 }
 
-func importAccounts(db *sql.DB, seed string, admin [32]byte) error {
-	var users accounts
-	var err error
-	if seed != "" && seed != "users:" {
-		users, err = parseAccounts(seed)
-		if err != nil {
-			return err
-		}
-		if users[admin] != "" {
-			return errors.New("use a separate admin token")
-		}
-	}
-	tx, err := db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	_, err = tx.Exec(`CREATE TABLE accounts (
-    name TEXT PRIMARY KEY,
-    digest BLOB UNIQUE CHECK(length(digest)=32),
-    version INTEGER NOT NULL DEFAULT 1,
-    changed INTEGER NOT NULL DEFAULT (unixepoch())
- ) STRICT`)
-	if err != nil {
-		return err
-	}
-	for hash, name := range users {
-		if _, err = tx.Exec("INSERT INTO accounts(name,digest) VALUES(?,?)", name, hash[:]); err != nil {
-			return err
-		}
-	}
-	// Reserve formerly used names even if their credentials were removed.
-	if _, err = tx.Exec("INSERT OR IGNORE INTO accounts(name) SELECT DISTINCT user_id FROM backups"); err != nil {
-		return err
-	}
-	return tx.Commit()
-}
-
-func (d directory) adminHandler(digest [32]byte) http.Handler {
+func (d directory) adminHandler(digest [sha256.Size]byte) http.Handler {
 	api := http.NewServeMux()
 	api.HandleFunc("GET /admin/api/users", d.list)
 	api.HandleFunc("POST /admin/api/users/{name}/{action}", d.change)

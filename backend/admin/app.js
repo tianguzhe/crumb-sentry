@@ -1,7 +1,14 @@
 "use strict";
 const $ = selector => document.querySelector(selector);
 const dialog = $("dialog");
-let key = "", users = [], filter = "all", operation, loading = 0, busy = false;
+const tabs = document.querySelectorAll("[data-filter]");
+const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
+let key = "";
+let users = [];
+let filter = "all";
+let operation;
+let loading = 0;
+let busy = false;
 
 function logout() {
   key = "";
@@ -77,37 +84,51 @@ function element(tag, text, className = "") {
   return node;
 }
 
+function accountRow(user) {
+  const row = element("div", "", "row");
+  const identity = element("strong", "", "identity");
+  identity.append(element("span", user.name[0].toUpperCase(), "avatar"), element("span", user.name));
+  const actions = element("div", "");
+  const issue = element("button", user.active ? "重新生成" : "生成 Token");
+  issue.onclick = () => openEditor("issue", user);
+  actions.append(issue);
+  if (user.active) {
+    const revoke = element("button", "撤销", "danger");
+    revoke.onclick = () => openEditor("revoke", user);
+    actions.append(revoke);
+  }
+  const date = new Date(user.changed * 1000);
+  row.append(identity, element("span", user.active ? "● 有效" : "已撤销", user.active ? "badge" : "badge off"),
+    element("span", user.sites, "count"), element("time", dateFormat.format(date)), actions);
+  return row;
+}
+
 function render() {
   const query = $("#search").value.toLowerCase().trim();
-  const visible = users.filter(u => u.name.toLowerCase().includes(query));
-  const rows = $("#rows");
-  rows.replaceChildren();
-  for (const tab of document.querySelectorAll("[data-filter]")) {
+  const counts = { all: 0, active: 0, revoked: 0 };
+  const rows = document.createDocumentFragment();
+  for (const user of users) {
+    if (!user.name.toLowerCase().includes(query)) continue;
+    const status = user.active ? "active" : "revoked";
+    counts.all++;
+    counts[status]++;
+    if (filter === "all" || filter === status) rows.append(accountRow(user));
+  }
+  for (const tab of tabs) {
     const kind = tab.dataset.filter;
     tab.setAttribute("aria-pressed", String(kind === filter));
-    tab.querySelector("i").textContent = visible.filter(u => kind === "all" || u.active === (kind === "active")).length;
-    tab.onclick = () => { filter = kind; render(); };
+    tab.querySelector("i").textContent = counts[kind];
   }
-  for (const u of visible) {
-    if (filter !== "all" && u.active !== (filter === "active")) continue;
-    const row = element("div", "", "row");
-    const identity = element("strong", "", "identity");
-    identity.append(element("span", u.name[0].toUpperCase(), "avatar"), element("span", u.name));
-    const actions = element("div", "");
-    const issue = element("button", u.active ? "重新生成" : "生成 Token");
-    issue.onclick = () => openEditor("issue", u);
-    actions.append(issue);
-    if (u.active) {
-      const revoke = element("button", "撤销", "danger");
-      revoke.onclick = () => openEditor("revoke", u);
-      actions.append(revoke);
-    }
-    const date = new Date(u.changed * 1000);
-    row.append(identity, element("span", u.active ? "● 有效" : "已撤销", u.active ? "badge" : "badge off"),
-      element("span", u.sites, "count"), element("time", date.toLocaleString("zh-CN", {dateStyle:"medium", timeStyle:"short"})), actions);
-    rows.append(row);
-  }
-  $("#empty").textContent = rows.childElementCount ? "" : users.length ? "没有匹配的用户" : "暂无用户，添加用户后即可生成访问 Token。";
+  $("#rows").replaceChildren(rows);
+  const emptyMessage = users.length ? "没有匹配的用户" : "暂无用户，添加用户后即可生成访问 Token。";
+  $("#empty").textContent = counts[filter] ? "" : emptyMessage;
+}
+
+for (const tab of tabs) {
+  tab.onclick = () => {
+    filter = tab.dataset.filter;
+    render();
+  };
 }
 $("#search").oninput = render;
 

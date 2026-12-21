@@ -1,20 +1,12 @@
 package main
 
 import (
-	"context"
-	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
 	"errors"
-	"fmt"
 	"io"
 	"log"
 	"net/http"
-	"net/url"
-	"path/filepath"
-	"strings"
-
-	_ "github.com/mattn/go-sqlite3"
 )
 
 const (
@@ -24,75 +16,6 @@ const (
 	// A version byte, a 12-byte nonce, nonempty ciphertext, and a 16-byte tag.
 	minEnvelopeSize = 1 + 12 + 1 + 16
 )
-
-func openDatabase(ctx context.Context, path string) (*sql.DB, error) {
-	absolutePath, err := filepath.Abs(path)
-	if err != nil {
-		return nil, fmt.Errorf("resolve SQLite path: %w", err)
-	}
-	dsn := url.URL{
-		Scheme:   "file",
-		Path:     filepath.ToSlash(absolutePath),
-		RawQuery: "_busy_timeout=5000&_synchronous=FULL",
-	}
-	db, err := sql.Open("sqlite3", dsn.String())
-	if err != nil {
-		return nil, fmt.Errorf("open SQLite: %w", err)
-	}
-	db.SetMaxOpenConns(1)
-	err = initializeSchema(ctx, db)
-	if err != nil {
-		db.Close()
-		return nil, fmt.Errorf("initialize SQLite: %w", err)
-	}
-	return db, nil
-}
-
-func initializeSchema(ctx context.Context, db *sql.DB) error {
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	var version int
-	if err = tx.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
-		return err
-	}
-	if version == 1 {
-		return tx.Commit()
-	}
-	if version != 0 {
-		return fmt.Errorf("unsupported schema version %d", version)
-	}
-	// Old site IDs carry no owner information. Never assign them to the first configured user.
-	_, err = tx.ExecContext(ctx, `
-        CREATE TABLE IF NOT EXISTS backups (
-            site_id BLOB PRIMARY KEY, envelope BLOB NOT NULL, updated_at INTEGER NOT NULL
-        ) STRICT;
-        CREATE TABLE scoped_backups (
-            user_id TEXT NOT NULL,
-            site_id BLOB NOT NULL CHECK(length(site_id)=32),
-            envelope BLOB NOT NULL,
-            updated_at INTEGER NOT NULL,
-            PRIMARY KEY(user_id,site_id)
-        ) STRICT;
-        INSERT INTO scoped_backups SELECT 'legacy',site_id,envelope,updated_at FROM backups;
-        DROP TABLE backups;
-        ALTER TABLE scoped_backups RENAME TO backups;
-        PRAGMA user_version=1;
-    `)
-	if err != nil {
-		return err
-	}
-	return tx.Commit()
-}
-
-type principal struct {
-	name   string
-	digest []byte // Only managed accounts can be revoked while a request is in progress.
-}
-
-type authenticator interface{ authenticate([]string) principal }
 
 func backupHandler(db *sql.DB, users authenticator) http.Handler {
 	mux := http.NewServeMux()
@@ -123,21 +46,6 @@ func backupHandler(db *sql.DB, users authenticator) http.Handler {
 		}
 	})
 	return mux
-}
-
-func bearer(headers []string) string {
-	if len(headers) != 1 {
-		return ""
-	}
-	parts := strings.Fields(headers[0])
-	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
-		return ""
-	}
-	return parts[1]
-}
-
-func (users accounts) authenticate(headers []string) principal {
-	return principal{name: users[sha256.Sum256([]byte(bearer(headers)))]}
 }
 
 func putBackup(w http.ResponseWriter, r *http.Request, db *sql.DB, user principal, siteID []byte) {
