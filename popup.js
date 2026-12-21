@@ -1,8 +1,19 @@
+import {
+  backupCredentials, backupScope, collectBackupCookies, cookieMatchesHost, downloadSnapshot, generateRecoveryCode,
+  mergeBackupCookies, readBackupConfig, saveBackupConfig, uploadSnapshot
+} from "./backup.js";
+
 const state = { page: null, cookies: [], kind: "all", action: null, original: null };
 const $ = (selector) => document.querySelector(selector);
 const panel = $("#panel");
 const form = $("#editor");
 const tabs = document.querySelectorAll("[data-kind]");
+const backupDialog = $("#backup-dialog");
+const backupForm = $("#backup-config");
+const recoveryCode = backupForm.elements.namedItem("code");
+const inPrivateWindow = Boolean(globalThis.chrome?.extension?.inIncognitoContext);
+let backupConfig;
+let backupBusy = false;
 
 // Resolve each method on its own namespace so native methods keep their receiver.
 function apiFor(namespace, method) {
@@ -53,6 +64,7 @@ function emptyState(title, text, reset = false) {
   $("#empty strong").textContent = title;
   $("#empty p").textContent = text;
   $("#clear").hidden = !reset;
+  $("#empty-import").hidden = true;
 }
 
 function matchesKind(cookie, kind) {
@@ -120,8 +132,10 @@ function render() {
   const count = list.childElementCount;
   $("#results").textContent = count ? count + (count === 1 ? " cookie" : " cookies") : "";
   $("#export").disabled = !count;
-  if (!state.cookies.length) emptyState("No cookies yet", "Add a cookie or import JSON.");
-  else if (!count) emptyState("No matches", "Try another search or filter.", true);
+  if (!state.cookies.length) {
+    emptyState("No cookies yet", "This site has no cookies to display.");
+    $("#empty-import").hidden = !apiFor("cookies", "set");
+  } else if (!count) emptyState("No matches", "Try another search or filter.", true);
 }
 
 const actions = {
@@ -292,9 +306,7 @@ async function clearSite(target) {
 
 // Bound writes to the popup site, including shared cookies on its parent domain.
 function validateScope(data) {
-  const host = new URL(pageURL()).hostname;
-  const domain = typeof data.domain === "string" && data.domain.toLowerCase().replace(/^\./, "");
-  if (!domain || (host !== domain && (data.hostOnly || !host.endsWith("." + domain)))) {
+  if (!cookieMatchesHost(data, new URL(pageURL()).hostname)) {
     throw new Error("Cookie domain must match the current site.");
   }
   if (typeof data.path !== "string" || !data.path.startsWith("/")) {
@@ -402,6 +414,7 @@ async function loadCookies(message = "") {
   const scrollTop = list.scrollTop;
   const focusedIndex = Array.from(list.children).indexOf(document.activeElement);
   $("#clear-site").disabled = $("#reload").disabled = true;
+  updateBackupControls();
   showStatus("");
   $("#site").textContent = "Current site";
   $("#site").removeAttribute("title");
@@ -440,8 +453,160 @@ async function loadCookies(message = "") {
       (list.children[focusedIndex] || list.lastElementChild || $("#filter")).focus();
     }
     $("#reload").disabled = false;
+    updateBackupControls();
   }
 }
+
+function updateBackupControls() {
+  const privateWindow = inPrivateWindow || state.page?.incognito;
+  $(".backup-tools").hidden = privateWindow;
+  const available = !privateWindow && !backupBusy && !$("#reload").disabled &&
+    /^https?:/.test(state.page?.url || "");
+  $("#backup").disabled = $("#restore").disabled = !available;
+  $("#backup-settings").disabled = Boolean(privateWindow || backupBusy);
+  $("#mode-label").textContent = backupConfig && !privateWindow ? "Manual backups" : "Local only";
+}
+
+function showBackupStatus(message, warning = false) {
+  $("#backup-status").textContent = message;
+  $("#backup-status").toggleAttribute("data-warning", warning);
+}
+
+function setRecoveryMode(mode) {
+  const generated = mode === "generated";
+  const importing = mode === "import";
+  const toggle = $("#use-recovery");
+  toggle.textContent = importing ? (backupConfig ? "Keep current key" : "Create a new backup") : "Use an existing recovery code";
+  toggle.setAttribute("aria-expanded", String(mode !== "default"));
+  toggle.hidden = generated;
+  $("#recovery-key").hidden = mode === "default";
+  recoveryCode.value = generated ? generateRecoveryCode() : "";
+  recoveryCode.readOnly = generated;
+  recoveryCode.required = importing;
+  $("#recovery-help").textContent = generated
+    ? "Save this code in a password manager. You’ll need it on another device or after reinstalling."
+    : "Paste the code saved when you first set up backups for this account.";
+  $("#recovery-saved-row").hidden = !generated;
+  $("#recovery-saved").checked = false;
+  $("#recovery-saved").required = generated;
+  $("#backup-error").textContent = "";
+  $("#backup-save").textContent = !backupConfig && mode === "default" ? "Continue" : "Save";
+}
+
+$("#use-recovery").addEventListener("click", () => {
+  setRecoveryMode(recoveryCode.required ? "default" : "import");
+  if (recoveryCode.required) recoveryCode.focus();
+});
+
+function openBackupSettings(restore = false) {
+  backupForm.reset();
+  setRecoveryMode(restore ? "import" : "default");
+  backupForm.elements.namedItem("address").value = backupConfig?.server || "";
+  const token = backupForm.elements.namedItem("token");
+  token.required = !backupConfig;
+  token.placeholder = backupConfig ? "Leave blank to keep the saved token" : "";
+  backupDialog.showModal();
+}
+
+async function runBackup(restore) {
+  if (backupBusy || inPrivateWindow || state.page?.incognito) return;
+  const target = { id: state.page?.id, url: state.page?.url };
+  // Keep cookie edits, clearing and refresh out of a running snapshot or merge.
+  const controls = document.querySelectorAll("header, main, footer");
+  controls.forEach(node => node.inert = true);
+  backupBusy = true;
+  updateBackupControls();
+  try {
+    backupConfig = await readBackupConfig();
+    if (!backupConfig) {
+      openBackupSettings(restore);
+      return;
+    }
+    const confirmTab = async () => {
+      const [tab] = await apiFor("tabs", "query").query({ active: true, currentWindow: true });
+      if (!tab || tab.id !== target.id || tab.url !== target.url || tab.pendingUrl || tab.incognito) {
+        throw new Error("Page changed. Reopen the extension on the target site.");
+      }
+    };
+    showBackupStatus(restore ? "Downloading backup…" : "Reading site cookies…");
+    await confirmTab();
+    const cookies = apiFor("cookies", "getAll");
+    const scope = await backupScope(cookies, apiFor("permissions", "contains"), target);
+    if (restore) {
+      await confirmTab();
+      const snapshot = await downloadSnapshot(backupConfig, scope.url.hostname);
+      const { written, skipped, failed } = await mergeBackupCookies(cookies, scope, snapshot, confirmTab);
+      await loadCookies();
+      showBackupStatus(`Restored ${written} · Skipped ${skipped} · Failed ${failed}`, failed > 0);
+    } else {
+      const snapshot = await collectBackupCookies(cookies, scope);
+      showBackupStatus("Encrypting and uploading backup…");
+      await uploadSnapshot(backupConfig, scope.url.hostname, snapshot, confirmTab);
+      showBackupStatus(`Backed up ${snapshot.length} ${snapshot.length === 1 ? "cookie" : "cookies"}.`);
+    }
+  } catch (error) {
+    showBackupStatus(error.message, true);
+  } finally {
+    controls.forEach(node => node.inert = false);
+    backupBusy = false;
+    updateBackupControls();
+  }
+}
+
+backupForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const fields = Object.fromEntries(new FormData(backupForm));
+  if (!backupConfig && $("#recovery-key").hidden) {
+    try {
+      backupCredentials(fields);
+      setRecoveryMode("generated");
+      recoveryCode.select();
+    } catch (error) {
+      $("#backup-error").textContent = error.message;
+    }
+    return;
+  }
+  if (recoveryCode.required && !fields.code.trim()) {
+    $("#backup-error").textContent = "Enter your saved recovery code.";
+    return;
+  }
+  const save = $("#backup-save");
+  const cancel = $("#backup-cancel");
+  const fieldset = backupForm.querySelector("fieldset");
+  fieldset.disabled = save.disabled = cancel.disabled = true;
+  try {
+    const previous = await readBackupConfig();
+    backupConfig = await saveBackupConfig(fields, previous);
+    backupDialog.close();
+    showBackupStatus("Backup settings saved.");
+    updateBackupControls();
+  } catch (error) {
+    $("#backup-error").textContent = error.message;
+  } finally {
+    fieldset.disabled = save.disabled = cancel.disabled = false;
+  }
+});
+
+backupDialog.addEventListener("close", () => backupForm.reset());
+backupDialog.addEventListener("cancel", event => {
+  if ($("#backup-cancel").disabled) event.preventDefault();
+});
+$("#backup-cancel").addEventListener("click", () => backupDialog.close());
+$("#backup-settings").addEventListener("click", async () => {
+  backupBusy = true;
+  updateBackupControls();
+  try {
+    backupConfig = await readBackupConfig();
+    openBackupSettings();
+  } catch (error) {
+    showBackupStatus(error.message, true);
+  } finally {
+    backupBusy = false;
+    updateBackupControls();
+  }
+});
+$("#backup").addEventListener("click", () => runBackup(false));
+$("#restore").addEventListener("click", () => runBackup(true));
 
 function resetFilters() {
   state.kind = "all";
@@ -450,9 +615,9 @@ function resetFilters() {
 
 $("#reload").addEventListener("click", () => loadCookies("Refreshed"));
 document.addEventListener("keydown", event => {
-  if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || panel.open) return;
+  if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || panel.open || backupDialog.open) return;
   const filter = $("#filter");
-  if (filter.disabled || $("#cookie-list").inert) return;
+  if (backupBusy || filter.disabled || $("#cookie-list").inert) return;
   const row = event.target.closest(".row");
   let target;
   if (event.key === "/" && event.target !== filter) target = filter;
@@ -468,6 +633,7 @@ document.addEventListener("keydown", event => {
   }
   if (target) {
     event.preventDefault();
+    tools.hidePopover();
     target.focus();
   }
 });
@@ -486,6 +652,11 @@ $("#clear").addEventListener("click", () => {
   $("#filter").focus();
 });
 $("#add").addEventListener("click", () => openPanel("add"));
+const tools = $("#tools");
+tools.addEventListener("click", event => {
+  if (event.target.closest("button")) tools.hidePopover();
+}, true);
+$("#empty-import").addEventListener("click", () => $("#import-toggle").click());
 $("#import-toggle").addEventListener("click", () => openPanel("import"));
 $("#export").addEventListener("click", () => {
   const hostname = new URL(pageURL()).hostname;
@@ -520,3 +691,9 @@ panel.addEventListener("cancel", event => {
   if (!$("#cancel").disabled) cancel();
 });
 loadCookies();
+if (!inPrivateWindow) {
+  readBackupConfig().then(config => {
+    backupConfig = config;
+    updateBackupControls();
+  }).catch(error => showBackupStatus(error.message, true));
+}

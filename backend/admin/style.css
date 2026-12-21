@@ -1,0 +1,72 @@
+:root{font:14px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;color:#203951;background:#f5f7fa;--line:#e3e9ef;--muted:#617386}
+*{box-sizing:border-box}
+[hidden],p:empty{display:none!important}
+body,h1,h2,p{margin:0}
+.wrap{max-width:1096px;margin:auto;padding:0 28px}
+.bar{display:flex;align-items:center;gap:12px}
+header{background:#203951;color:white}
+header .bar{height:72px}
+header b{font:700 21px "Avenir Next",sans-serif;letter-spacing:-.7px}
+header span{border-left:1px solid #ffffff40;padding-left:14px;color:#d9e2eb}
+button,input,textarea{font:inherit;color:inherit;background:white;border:1px solid #d5dfe8;border-radius:8px;padding:9px 14px}
+button{white-space:nowrap;cursor:pointer;font-weight:550}
+button:hover{background:#eff4fa}
+button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:2px solid #d38034;outline-offset:2px}
+input,textarea{display:block;width:100%;margin-top:6px}
+#logout{margin-left:auto;background:transparent;color:white;border-color:#ffffff40;padding:6px 12px}
+#logout:hover{background:#ffffff14}
+.primary{background:#284967;color:white;border-color:transparent}
+.primary:hover{background:#142f48}
+.panel,dialog{border:1px solid var(--line);border-radius:15px;background:white;box-shadow:0 5px 18px #213c5508}
+#login,dialog{width:min(420px,94%);padding:30px}
+#login{margin:12vh auto}
+small{color:#995622;font-weight:700;letter-spacing:2px}
+h1{font-size:28px}
+#login h1{margin:6px 0 24px}
+#login button{margin-top:20px;width:100%}
+.top{margin:44px 0 22px;justify-content:space-between}
+.filters{padding:14px 20px;gap:8px}
+#search{margin:0 0 0 auto;width:220px}
+#refresh{font:22px/22px sans-serif;padding-inline:10px}
+#tabs{display:flex;gap:6px}
+#tabs button,.row button{border:0;background:transparent;color:var(--muted);padding:8px 10px}
+#tabs button:hover,.row button:hover{background:#f1f5f9}
+#tabs [aria-pressed=true]{color:#203951;background:#eaf0f6}
+i{font:600 12px ui-monospace,monospace;margin-left:3px}
+.row{padding:17px 24px;border-top:1px solid var(--line);display:grid;grid-template-columns:1.5fr 1fr .85fr 1.35fr 160px;gap:10px;align-items:center}
+.labels{background:#f9fafc;padding-block:11px;font-size:13px;color:var(--muted)}
+.row>:last-child{text-align:right}
+.identity{display:flex;align-items:center;gap:11px;min-width:0;overflow-wrap:anywhere}
+.avatar{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:50%;background:#ffe9d2;color:#874918;font:bold 16px sans-serif}
+.badge{justify-self:start;border-radius:20px;font-size:12px;padding:3px 10px;color:#17705a;background:#e2f6ef}
+.badge.off{background:#edf0f4;color:#526476}
+time,p{color:var(--muted)}
+time{font-size:13px;font-variant-numeric:tabular-nums}
+.row button{color:#275782}
+.row .danger,[role=alert]{color:#b03131}
+#empty{text-align:center;padding:72px 0;border-top:1px solid var(--line)}
+p{margin-top:14px;overflow-wrap:anywhere}
+dialog{border:0;color:inherit}
+dialog::backdrop{background:#112c4766}
+.actions{margin-top:26px;justify-content:flex-end}
+#edit label{display:block;margin-top:18px}
+#confirm.danger{background:#b03131}
+textarea{font:15px/1.6 ui-monospace,monospace;background:#f4f7fa;resize:none;word-break:break-all}
+#copy{margin-top:10px}
+@media(max-width:800px){
+.wrap{padding:0 14px}
+header span,.labels{display:none}
+.filters{flex-wrap:wrap;padding:12px}
+#tabs{width:100%}
+#search{flex:1}
+.row:not(.labels){grid-template-columns:1fr auto;padding:16px}
+.badge{justify-self:end}
+.row time{grid-row:3;grid-column:1}
+.row>:last-child{grid-row:3;grid-column:2}
+.count{grid-column:1/-1;color:var(--muted)}
+.count:before{content:"备份站点　"}
+.row button{padding:5px}
+.top{margin:24px 0 16px}
+h1{font-size:24px}
+}

@@ -9,9 +9,12 @@
 <body>
   <header>
     <img class="logo" src="icons/crest-128.png" alt="">
-    <h1>CrumbSentry</h1>
-    <div class="site"><svg><use href="icons.svg#globe"/></svg><span id="site">Current site</span></div>
+    <div class="brand">
+      <h1>CrumbSentry</h1>
+      <div id="site">Current site</div>
+    </div>
     <button id="reload" class="icon" title="Refresh cookies" aria-label="Refresh cookies"><svg><use href="icons.svg#refresh"/></svg></button>
+    <button id="add" class="primary" disabled><svg aria-hidden="true"><use href="icons.svg#plus"/></svg>Add cookie</button>
   </header>
   <main>
     <div class="toolbar">
@@ -19,9 +22,6 @@
         <input id="filter" type="search" aria-label="Search cookies" placeholder="Search cookies" aria-keyshortcuts="/" autocomplete="off" spellcheck="false">
         <kbd aria-hidden="true">/</kbd>
       </label>
-      <button id="import-toggle" disabled title="Import cookies" aria-label="Import cookies"><svg aria-hidden="true"><use href="icons.svg#import"/></svg></button>
-      <button id="export" disabled title="Export attributes without values" aria-label="Export attributes"><svg aria-hidden="true"><use href="icons.svg#export"/></svg></button>
-      <button id="add" class="primary" disabled title="Add cookie" aria-label="Add cookie"><svg aria-hidden="true"><use href="icons.svg#plus"/></svg></button>
     </div>
     <div class="tabs" role="group" aria-label="Filter by lifetime">
       <button data-kind="all" aria-pressed="true">All <span>0</span></button>
@@ -33,13 +33,27 @@
     <div id="empty" hidden role="status">
       <svg class="logo"><use href="icons.svg#cookie"/></svg>
       <strong></strong><p></p>
+      <button id="empty-import" hidden><svg aria-hidden="true"><use href="icons.svg#import"/></svg>Import JSON</button>
       <button id="clear">Clear filters</button>
     </div>
   </main>
+  <p id="backup-status" role="status"></p>
   <footer>
-    <span id="mode"><svg><use href="icons.svg#lock"/></svg>Local only</span>
+    <span id="mode"><svg><use href="icons.svg#lock"/></svg><span id="mode-label">Local only</span></span>
     <span id="status" role="status"></span>
-    <button id="clear-site" disabled><svg><use href="icons.svg#trash"/></svg>Clear site cookies</button>
+    <button id="tools-toggle" popovertarget="tools">Cookie tools<svg aria-hidden="true"><use href="icons.svg#up"/></svg></button>
+    <div id="tools" popover role="group" aria-label="Cookie tools">
+      <button id="import-toggle" disabled><svg><use href="icons.svg#import"/></svg>Import JSON</button>
+      <button id="export" disabled title="Export attributes without values"><svg><use href="icons.svg#export"/></svg>Export attributes</button>
+      <section class="backup-tools" aria-label="Cookie backup">
+        <button id="backup" disabled><svg><use href="icons.svg#upload"/></svg>Back up</button>
+        <button id="restore" disabled><svg><use href="icons.svg#restore"/></svg>Restore</button>
+        <button id="backup-settings" disabled><svg><use href="icons.svg#lock"/></svg>Backup settings</button>
+      </section>
+      <div class="danger-zone">
+        <button id="clear-site" disabled><svg><use href="icons.svg#trash"/></svg>Clear site cookies</button>
+      </div>
+    </div>
   </footer>
 
   <template id="cookie-row-template">
@@ -103,6 +117,28 @@
       </div>
     </form>
   </dialog>
-  <script src="popup.js"></script>
+  <dialog id="backup-dialog" aria-labelledby="backup-title">
+    <form id="backup-config" autocomplete="off">
+      <div class="heading"><h2 id="backup-title">Backup settings</h2></div>
+      <div class="content">
+        <fieldset>
+          <label>Server address<input name="address" type="url" placeholder="https://backup.example.com" required spellcheck="false"></label>
+          <label>Access token<input name="token" type="password" autocomplete="off" spellcheck="false"></label>
+          <button id="use-recovery" type="button" aria-expanded="false" aria-controls="recovery-key">Use an existing recovery code</button>
+          <div id="recovery-key" hidden>
+            <label>Recovery code<textarea name="code" rows="2" autocomplete="off" spellcheck="false" aria-describedby="recovery-help"></textarea></label>
+            <p id="recovery-help"></p>
+          </div>
+          <label id="recovery-saved-row" hidden><input id="recovery-saved" type="checkbox"> I saved this recovery code</label>
+        </fieldset>
+        <p id="backup-error" role="alert"></p>
+      </div>
+      <div class="actions">
+        <button id="backup-cancel" type="button">Cancel</button>
+        <button id="backup-save" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="popup.js"></script>
 </body>
 </html>

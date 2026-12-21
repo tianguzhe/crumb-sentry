@@ -1,6 +1,6 @@
 # CrumbSentry Privacy Policy
 
-Last updated December 18, 2026
+Last updated December 21, 2026
 
 This policy covers the CrumbSentry browser extension for Microsoft Edge and Google Chrome.
 
@@ -10,9 +10,15 @@ When you open the popup, CrumbSentry uses the active page URL to identify the we
 
 ## Use and retention
 
-CrumbSentry uses this information locally to show, filter, edit, import, delete and report on cookies. It does not keep a separate database of cookies or browsing activity. The popup holds data in memory while open. Cookies you create or change remain in the browser until they expire or are removed.
+CrumbSentry uses this information locally to show, filter, edit, import, delete and report on cookies. The popup holds cookie data in memory while open. Cookies you create or change remain in the browser until they expire or are removed.
 
 Export creates a local JSON file of cookie names and attributes, excluding values. The file remains until you delete it. Keep it private because it can identify the site you visited.
+
+## Optional backup and restore
+
+When you click **Back up**, CrumbSentry reads the current site's cookies across paths, including cookie values and any shared parent-domain cookies and first-party partitions. It encrypts the snapshot locally and sends the encrypted snapshot to the HTTPS server you configured. The server receives an opaque identifier for the site and keeps the latest snapshot for that identifier. When you click **Restore**, the extension retrieves and decrypts the snapshot locally and merges its cookies into the current browser profile.
+
+The extension stores the server address, access token and derived backup keys in local extension storage. The access token is sent to your server for authentication. The server associates each encrypted backup with the account identified by that token. Keep the recovery code yourself so you can decrypt backups after reinstalling. Uninstalling the extension removes local configuration. Snapshots on your server are retained according to how you manage that server.
 
 ## Clearing data
 
@@ -20,7 +26,7 @@ After confirmation, the extension requests cookie removal for the current site's
 
 ## Sharing
 
-CrumbSentry has no analytics, advertising, tracking or developer-operated data service. It does not upload your data to the developer or sell or share it with third parties. Your browser continues to send applicable cookies to websites during normal browsing, including when a page reloads. Websites may recreate cookies or storage after clearing.
+CrumbSentry has no analytics, advertising, tracking or developer-operated data service. Backup requests go to the server you configure and are triggered by the backup and restore buttons. Your browser continues to send applicable cookies to websites during normal browsing, including when a page reloads. Websites may recreate cookies or storage after clearing.
 
 CrumbSentry uses user data only to provide the features described here and complies with the Chrome Web Store User Data Policy, including its Limited Use requirements.
 

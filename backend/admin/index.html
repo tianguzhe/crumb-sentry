@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CrumbSentry · 备份管理</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+<header><div class="wrap bar">
+<svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><path fill="#ffbf77" d="M18 1 34 7v10q0 14-16 22Q2 31 2 17V7Z"/><g fill="#203951"><circle cx="12" cy="14" r="2.5"/><circle cx="22" cy="19" r="3"/><circle cx="14" cy="25" r="2"/><circle cx="22" cy="7" r="5"/></g></svg>
+<b>CrumbSentry</b><span>备份管理</span><button hidden id="logout">退出登录</button></div></header>
+<main class="wrap">
+<form id="login" class="panel">
+<small>CRUMBSENTRY / ADMIN</small>
+<h1>管理员登录</h1>
+<label>管理员密钥<input id="key" type="password" autocomplete="current-password" placeholder="输入服务端配置的管理密钥" required></label>
+<button class="primary">登录</button>
+<p role="alert"></p>
+</form>
+<section id="dashboard" hidden>
+<div class="bar top"><h1>用户管理</h1><button class="primary" id="add">＋ 添加用户</button></div>
+<div class="panel">
+<div class="filters bar">
+<div id="tabs" role="group" aria-label="用户状态"><button data-filter="all" aria-pressed="true">全部 <i></i></button><button data-filter="active">有效 <i></i></button><button data-filter="revoked">已撤销 <i></i></button></div>
+<input id="search" type="search" placeholder="搜索用户名" aria-label="搜索用户名">
+<button id="refresh" title="刷新列表" aria-label="刷新列表">↻</button>
+</div>
+<div class="row labels"><span>用户名</span><span>Token 状态</span><span>备份站点</span><span>凭证更新时间</span><span>操作</span></div>
+<div id="rows"></div>
+<p id="empty"></p>
+</div>
+<p role="status" id="status"></p>
+</section>
+</main>
+<dialog aria-labelledby="title">
+<form id="edit">
+<h2 id="title"></h2>
+<p id="description"></p>
+<label id="user">用户名<input id="name" autocomplete="off" required maxlength="64" pattern="[A-Za-z0-9_\-]+" placeholder="字母、数字、下划线或连字符"></label>
+<div id="result" hidden><label>访问 Token<textarea id="token" readonly rows="2"></textarea></label>
+<button id="copy" type="button">复制 Token</button></div>
+<p role="alert"></p>
+<div class="bar actions"><button type="button" id="cancel">取消</button><button class="primary" id="confirm"></button></div>
+</form></dialog>
+</html>

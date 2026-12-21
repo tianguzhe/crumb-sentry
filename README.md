@@ -2,7 +2,7 @@
 
 [![Install on Microsoft Edge](docs/edge-addons.svg)](https://microsoftedge.microsoft.com/addons/detail/crumbsentry/fdcfnhdbaljboghladnkagimfaoegllg)
 
-A local cookie editor for Microsoft Edge and Google Chrome. Open the popup to inspect, edit or clear cookies for the current site. No account, analytics or backend.
+A cookie editor for Microsoft Edge and Google Chrome. Open the popup to inspect, edit or clear cookies for the current site, or back them up to your own server.
 
 [Privacy policy](PRIVACY.md) · [Permissions](store/permissions.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
@@ -30,6 +30,15 @@ No build step is required. After updating the files, reload the extension and re
 
 Only manage cookies on sites you are authorized to access.
 
+## Back up and restore
+
+1. Set up the [self-hosted backup server](backend/README.md) and give it an HTTPS address. Open `/admin/` on the server to create a user and issue a personal token.
+2. Open **Cookie tools → Backup settings** and enter the server address and your personal access token. Click **Continue**, save the generated recovery code in your password manager, then confirm and save. For an existing account, choose **Use an existing recovery code** and paste the original code instead.
+3. Open the target site in a regular window and click **Back up**. The extension encrypts the site's cookies across all paths, including shared parent-domain cookies and first-party partitions. The latest successful upload replaces that hostname's previous backup. Search and lifetime filters apply only to the editor list.
+4. Click **Restore** on the same hostname to merge the backup into your current browser profile. Matching cookies are overwritten and expired entries are skipped. The popup reports how many cookies were restored, skipped or rejected by the browser.
+
+Backup and restore run only when you click the corresponding button. After reinstalling, use the same recovery code, server and account to access your backups. A restored login still depends on the website accepting the session.
+
 ## Shortcuts
 
 - Press `/` to search. Use ↑ and ↓ to move through results. Press Enter to edit.
@@ -46,14 +55,18 @@ On shared devices, sign out first. Clearing local data may leave server sessions
 
 ## Compatibility
 
-Tested on macOS with Edge 159 and Chrome for Testing 161. Use an HTTP or HTTPS page. Browser policies and restricted pages may limit access. If controls are unavailable, check site permissions and reload the extension.
+Tested on macOS with Edge 159 and Chrome for Testing 161. Use an HTTP or HTTPS page. Backup and restore require Chrome or Edge 132 or later and site access for the current host and its shared cookie domains. Browser policies and restricted pages may limit access. If controls are unavailable, check site permissions and reload the extension.
+
+## Tests
+
+Run `node --test tests/backup.test.mjs` with Node.js 22.7+ for backup scope and restore checks. In `backend/`, run `go test -race ./...` and `go vet ./...` for the storage, authentication and administration paths.
 
 ## Package the extension
 
 From a clean checkout, run the following command to package the committed extension files. The manifest is at the root of the ZIP.
 
 ```sh
-git archive --format=zip --output=CrumbSentry.zip HEAD manifest.json popup.html popup.js styles.css icons.svg icons LICENSE PRIVACY.md SECURITY.md
+git archive --format=zip --output=CrumbSentry.zip HEAD manifest.json popup.html popup.js backup.js styles.css icons.svg icons LICENSE PRIVACY.md SECURITY.md
 ```
 
 ## License
